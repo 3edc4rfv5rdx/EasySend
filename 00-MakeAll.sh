@@ -76,5 +76,6 @@ fi
 # Only a step that tried and failed makes the run itself a failure.
 [ -z "$FAILED" ] || exit 1
 
+date
 sleep 3
 

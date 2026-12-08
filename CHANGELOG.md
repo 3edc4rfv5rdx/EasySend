@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: 24-ToLocalUpdates.sh links the shared local publish script, and 00-MakeAll.sh prints the finish time
 - N: The Send button shows the free space the chosen device reports
 - N: The app bar shows the free space where files are received
 - I: 23-ToUpdate.sh is no longer executable: updates come from the home server again, not GitHub releases
