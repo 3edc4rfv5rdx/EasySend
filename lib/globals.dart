@@ -23,12 +23,12 @@ const String prgName = 'easysend';
 // The version ends in the build number rather than a date: one number, and the
 // day it was built is a fact of its own below. All three are written by
 // 10-MakeRelease.sh, which is why they are spelled out here and not computed.
-const String progVersion = '0.11.164';
+const String progVersion = '0.11.165';
 // The same number the version ends in, spelled out because a pubspec has to
 // carry it after the + as well and 10-MakeRelease.sh refuses to build when the
 // two files disagree. Nothing on screen shows it: the version already does.
-const int buildNumber = 164;
-const String buildDate = '2026-10-16';
+const int buildNumber = 165;
+const String buildDate = '2026-12-08';
 const String progAuthor = 'Eugen';
 
 const String langFile = 'assets/locales.json';
@@ -69,6 +69,8 @@ const int deviceDropSec = deviceTimeoutSec + departedNoticeSec;
 // Manual devices send no announces, so they are polled over HTTP instead.
 const int manualPollSec = 10;
 const int manualPollTimeoutSec = 2;
+// How often the free space shown in the app bar is re-read.
+const int freeSpaceRefreshSec = 30;
 // Seconds the receiver waits for the user to accept an unknown sender. A minute
 // rather than half of one: the question arrives while the phone is in a pocket
 // or on the other side of the room, and thirty seconds is over before it has
@@ -426,6 +428,10 @@ void transfersChanged() => transfersTick.value++;
 // appears and disappears on its own.
 final ValueNotifier<int> serverTick = ValueNotifier<int>(0);
 void serverStateChanged() => serverTick.value++;
+
+// Free bytes on the volume holding the receive folder, null until measured or
+// when it could not be read.
+final ValueNotifier<int?> recvFreeBytes = ValueNotifier<int?>(null);
 
 // Transfers in both directions. Finished ones stay until restart so the user
 // can open what arrived; no history is kept between runs.

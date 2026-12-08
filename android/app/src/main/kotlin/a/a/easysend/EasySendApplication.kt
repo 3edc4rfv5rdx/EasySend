@@ -7,6 +7,7 @@ import android.content.Intent
 import android.media.MediaScannerConnection
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.StatFs
 import dev.about.About
 import dev.updater.Updater
 import io.flutter.embedding.engine.FlutterEngine
@@ -185,6 +186,12 @@ class EasySendApplication : Application() {
             // be handed one over HTTP. Readable by its own app, whatever the
             // storage permissions are.
             "apkPath" -> result.success(applicationInfo.sourceDir)
+
+            // Free bytes on the volume holding the given folder, as this app
+            // may use them.
+            "freeBytes" -> result.success(
+                StatFs(call.argument<String>("path").orEmpty()).availableBytes,
+            )
 
             "openFile" -> result.success(
                 activity?.openFile(call.argument<String>("path")) ?: false,

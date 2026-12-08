@@ -98,6 +98,66 @@ Future<bool> openRecvFolder() async {
   return false;
 }
 
+// The free-bytes count is the last line of what `df --output=avail` and the
+// PowerShell one-liner print; anything else there means it could not be read.
+int? parseFreeBytesOutput(String stdout) {
+  final List<String> lines = stdout
+      .split('\n')
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty)
+      .toList();
+  if (lines.isEmpty) return null;
+  final int? value = int.tryParse(lines.last);
+  return value == null || value < 0 ? null : value;
+}
+
+// Measured at the nearest folder that exists: the receive folder itself may
+// not have been made yet, and the volume is the same either way.
+Future<int?> freeBytesAt(String dir) async {
+  String path = dir;
+  while (!await Directory(path).exists()) {
+    final String parent = p.dirname(path);
+    if (parent == path) return null;
+    path = parent;
+  }
+  try {
+    if (Platform.isAndroid) {
+      return await _androidChannel.invokeMethod<int>('freeBytes', {
+        'path': path,
+      });
+    }
+    if (Platform.isLinux) {
+      final ProcessResult r = await Process.run('df', [
+        '-B1',
+        '--output=avail',
+        '--',
+        path,
+      ]);
+      return r.exitCode == 0 ? parseFreeBytesOutput('${r.stdout}') : null;
+    }
+    if (Platform.isWindows) {
+      // The path goes through the environment, so no quoting can break it.
+      final ProcessResult r = await Process.run(
+        'powershell',
+        [
+          '-NoProfile',
+          '-Command',
+          r'([System.IO.DriveInfo]::new([System.IO.Path]::GetPathRoot($env:ES_FREE_PATH))).AvailableFreeSpace',
+        ],
+        environment: {'ES_FREE_PATH': path},
+      );
+      return r.exitCode == 0 ? parseFreeBytesOutput('${r.stdout}') : null;
+    }
+  } catch (e) {
+    myPrint('cannot read free space at $path: $e');
+  }
+  return null;
+}
+
+Future<void> refreshRecvFreeBytes() async {
+  recvFreeBytes.value = await freeBytesAt(xvRecvDir);
+}
+
 // Hand a file or a folder over to whatever the system has for it. Android goes
 // through the native side: a file needs a FileProvider URI, and a folder needs
 // a documents URI, since a plain file:// intent is no longer allowed to leave

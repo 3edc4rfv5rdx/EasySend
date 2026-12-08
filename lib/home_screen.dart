@@ -401,6 +401,10 @@ class _HomeScreenState extends State<HomeScreen>
   // the scrollbar to attach to.
   final ScrollController _selectedScroll = ScrollController();
   Timer? _windowSaveTimer;
+  // Free space changes outside the app too, so it is re-read now and then as
+  // well as when a transfer ends.
+  Timer? _freeSpaceTimer;
+  bool _transfersWereRunning = false;
 
   // One listenable for everything the screen mirrors.
   late final Listenable _netTicks = Listenable.merge([
@@ -433,6 +437,12 @@ class _HomeScreenState extends State<HomeScreen>
     if (!Platform.isAndroid) windowManager.addListener(this);
     devicesTick.addListener(_dropOfflineTarget);
     transfersTick.addListener(_pruneSentFiles);
+    transfersTick.addListener(_refreshFreeSpaceWhenIdle);
+    unawaited(refreshRecvFreeBytes());
+    _freeSpaceTimer = Timer.periodic(
+      const Duration(seconds: freeSpaceRefreshSec),
+      (_) => unawaited(refreshRecvFreeBytes()),
+    );
     androidServiceStateTick.addListener(_handleAndroidServiceState);
     // The notification's buttons act on the same two paths as the screen does.
     androidService.onNotificationStop = _stop;
@@ -474,6 +484,13 @@ class _HomeScreenState extends State<HomeScreen>
     final int before = _selected.length;
     _selected.removeWhere((f) => f.done);
     if (_selected.length != before) setState(() {});
+  }
+
+  // Read once when the last running transfer ends, not on every progress tick.
+  void _refreshFreeSpaceWhenIdle() {
+    final bool running = xvTransfers.any((t) => t.isRunning);
+    if (_transfersWereRunning && !running) unawaited(refreshRecvFreeBytes());
+    _transfersWereRunning = running;
   }
 
   // A device that went away must not stay highlighted as the chosen target,
@@ -554,10 +571,12 @@ class _HomeScreenState extends State<HomeScreen>
     if (!Platform.isAndroid) windowManager.removeListener(this);
     devicesTick.removeListener(_dropOfflineTarget);
     transfersTick.removeListener(_pruneSentFiles);
+    transfersTick.removeListener(_refreshFreeSpaceWhenIdle);
     androidServiceStateTick.removeListener(_handleAndroidServiceState);
     _shareSub?.cancel();
     _selectedScroll.dispose();
     _windowSaveTimer?.cancel();
+    _freeSpaceTimer?.cancel();
     androidService.onNotificationStop = null;
     androidService.onNotificationExit = null;
     // The screen is nobody's to hold once this one is gone. A transfer that is
@@ -1251,6 +1270,35 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
+  Widget _freeBadge(int free) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(
+      border: Border.all(color: clUpBarText),
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '${lw('Avail')}.',
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(fontSize: fsSmall, color: clUpBarText),
+        ),
+        Text(
+          formatBytes(free),
+          maxLines: 1,
+          softWrap: false,
+          style: TextStyle(
+            fontSize: fsSmall,
+            fontWeight: fwBold,
+            color: clUpBarText,
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1261,17 +1309,30 @@ class _HomeScreenState extends State<HomeScreen>
           tooltip: lw('Exit'),
           onPressed: _exitApp,
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
+        title: Row(
           children: [
-            const Text(
-              'EasySend',
-              style: TextStyle(fontSize: fsLarge, fontWeight: fwBold),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  'EasySend',
+                  style: TextStyle(fontSize: fsLarge, fontWeight: fwBold),
+                ),
+                Text(
+                  xvDeviceName,
+                  style: TextStyle(fontSize: fsSmall, color: clUpBarText),
+                ),
+              ],
             ),
-            Text(
-              xvDeviceName,
-              style: TextStyle(fontSize: fsSmall, color: clUpBarText),
+            Expanded(
+              child: Center(
+                child: ValueListenableBuilder<int?>(
+                  valueListenable: recvFreeBytes,
+                  builder: (context, free, _) =>
+                      free == null ? const SizedBox.shrink() : _freeBadge(free),
+                ),
+              ),
             ),
           ],
         ),
@@ -1291,6 +1352,8 @@ class _HomeScreenState extends State<HomeScreen>
                 MaterialPageRoute(builder: (_) => const SettingsScreen()),
               );
               if (portBefore != currentPort) await _restartNetwork();
+              // The receive folder may now be on another volume.
+              unawaited(refreshRecvFreeBytes());
               if (mounted) setState(() {});
             },
           ),
