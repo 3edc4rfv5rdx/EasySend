@@ -59,6 +59,29 @@ void main() {
     expect(parse({'id': 'a', 'port': 65535})!.port, 65535);
   });
 
+  test('free space is carried when usable and dropped, not refused, when not',
+      () {
+    expect(parse({'id': 'a', 'free': 1234})!.free, 1234);
+    expect(parse({'id': 'a'})!.free, isNull);
+    expect(parse({'id': 'a', 'free': -1})!.free, isNull);
+    expect(parse({'id': 'a', 'free': '1234'})!.free, isNull);
+    expect(parse({'id': 'a', 'free': 1.5})!.free, isNull);
+  });
+
+  test('the announce says free space only when it is known', () {
+    Map<String, dynamic> announce(int? free) => buildDiscoveryPayload(
+      type: 'announce',
+      id: 'my-id',
+      name: 'My Device',
+      platform: 'linux',
+      transferPort: defaultPort,
+      freeBytes: free,
+    );
+    expect(announce(null).containsKey('free'), isFalse);
+    expect(parse(json.decode(json.encode(announce(5000000000))))!.free,
+        5000000000);
+  });
+
   test('anything that is not an object is refused', () {
     expect(parse(null), isNull);
     expect(parse('announce'), isNull);

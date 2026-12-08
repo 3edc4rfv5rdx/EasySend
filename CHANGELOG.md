@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- N: The Send button shows the free space the chosen device reports
 - N: The app bar shows the free space where files are received
 - I: 23-ToUpdate.sh is no longer executable: updates come from the home server again, not GitHub releases
 - I: 19-LinkOut.sh links the universal APK into OUT too, the one build the home update server publishes

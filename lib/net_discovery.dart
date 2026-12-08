@@ -14,12 +14,14 @@ Map<String, dynamic> buildDiscoveryPayload({
   required String name,
   required String platform,
   required int transferPort,
+  int? freeBytes,
 }) => {
   't': type,
   'id': id,
   'name': name,
   'platform': platform,
   'port': transferPort,
+  'free': ?freeBytes,
 };
 
 const int maxTransientDiscoveryDevices = 128;
@@ -286,6 +288,7 @@ class DiscoveryService {
     name: xvDeviceName,
     platform: xvPlatform,
     transferPort: currentPort,
+    freeBytes: recvFreeBytes.value,
   );
 
   // Awaitable so a farewell packet can be seen out before the socket closes.
@@ -541,6 +544,7 @@ class DiscoveryService {
         platform: peer.platform,
         address: packet.address.address,
         port: peer.port,
+        freeBytes: peer.free,
       );
 
       // Answer a newcomer at once so it does not wait for the next cycle.
@@ -559,6 +563,7 @@ class DiscoveryService {
     required String platform,
     required String address,
     required int port,
+    int? freeBytes,
   }) {
     final int index = xvDevices.indexWhere((d) => d.id == id);
     if (index < 0) {
@@ -583,6 +588,7 @@ class DiscoveryService {
           address: address,
           port: port,
           lastSeen: now,
+          freeBytes: freeBytes,
         ),
       );
     } else {
@@ -608,6 +614,7 @@ class DiscoveryService {
       device.platform = platform;
       device.address = address;
       device.port = port;
+      device.freeBytes = freeBytes;
       device.lastSeen = xvNow();
       // It is back, whatever it said last time.
       device.departedAt = null;
@@ -764,6 +771,7 @@ class ManualPoller {
     }
     if (peer.name.isNotEmpty) device.name = peer.name;
     if (peer.platform.isNotEmpty) device.platform = peer.platform;
+    device.freeBytes = peer.free;
     device.lastSeen = xvNow();
     // It answers, so whatever it said on the way out is history.
     device.departedAt = null;
@@ -823,6 +831,7 @@ class ManualPoller {
       device.address = host;
       device.port = port;
       device.manual = true;
+      device.freeBytes = peer.free;
       device.lastSeen = xvNow();
       device.departedAt = null;
     } else {
@@ -835,6 +844,7 @@ class ManualPoller {
           port: port,
           manual: true,
           lastSeen: xvNow(),
+          freeBytes: peer.free,
         ),
       );
     }

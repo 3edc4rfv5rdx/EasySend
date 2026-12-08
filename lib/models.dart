@@ -16,6 +16,9 @@ class Device {
   // there, the network did not drop. Cleared by the next announce, and never
   // persisted — an app that starts knows nothing about how anyone left.
   DateTime? departedAt;
+  // Space left at its receive folder, as it last said. Not persisted: like
+  // lastSeen, it means something only while the device is answering.
+  int? freeBytes;
 
   Device({
     required this.id,
@@ -27,6 +30,7 @@ class Device {
     this.manual = false,
     this.lastSeen,
     this.departedAt,
+    this.freeBytes,
   });
 
   // Whether the row still says how this device went away. It is news, not a

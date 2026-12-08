@@ -23,11 +23,11 @@ const String prgName = 'easysend';
 // The version ends in the build number rather than a date: one number, and the
 // day it was built is a fact of its own below. All three are written by
 // 10-MakeRelease.sh, which is why they are spelled out here and not computed.
-const String progVersion = '0.11.165';
+const String progVersion = '0.12.167';
 // The same number the version ends in, spelled out because a pubspec has to
 // carry it after the + as well and 10-MakeRelease.sh refuses to build when the
 // two files disagree. Nothing on screen shows it: the version already does.
-const int buildNumber = 165;
+const int buildNumber = 167;
 const String buildDate = '2026-12-08';
 const String progAuthor = 'Eugen';
 
@@ -468,7 +468,15 @@ bool isReachableAddress(String address) {
 // What a peer says about itself, from a UDP announce or from an /info answer.
 // `name` is returned as it came, empty included: a discovered device falls back
 // to its id, a remembered one keeps the name it already had.
-typedef PeerInfo = ({String id, String name, String platform, int port});
+// `free` is the space left at its receive folder, null from a build that does
+// not say it or when the value is unusable — never grounds to refuse the peer.
+typedef PeerInfo = ({
+  String id,
+  String name,
+  String platform,
+  int port,
+  int? free,
+});
 
 // Both channels are equally unauthenticated, so both are held to the shape the
 // transfer protocol holds a sender to. Deliberately not a UUID check: /prepare
@@ -480,6 +488,7 @@ PeerInfo? validatedPeerInfo(dynamic decoded, {required int fallbackPort}) {
   final dynamic name = decoded['name'];
   final dynamic platform = decoded['platform'];
   final dynamic port = decoded['port'];
+  final dynamic free = decoded['free'];
   if (id is! String ||
       id.isEmpty ||
       utf8.encode(id).length > maxProtocolIdBytes) {
@@ -500,6 +509,7 @@ PeerInfo? validatedPeerInfo(dynamic decoded, {required int fallbackPort}) {
     name: name is String ? name : '',
     platform: platform is String ? platform : '',
     port: port is int ? port : fallbackPort,
+    free: free is int && free >= 0 ? free : null,
   );
 }
 

@@ -379,6 +379,7 @@ class ReceiveServer {
           'name': xvDeviceName,
           'platform': xvPlatform,
           'version': progVersion,
+          'free': ?recvFreeBytes.value,
         });
       }
       if (req.method == 'GET' && path.isNotEmpty) {

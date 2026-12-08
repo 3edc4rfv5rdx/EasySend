@@ -461,10 +461,15 @@ broadcast для «своих» без настройки, явный адрес
 UDP-broadcast на порт обнаружения, полезная нагрузка — JSON:
 
 ```json
-{"t":"announce","id":"<uuid>","name":"Ноутбук","platform":"linux","port":15353}
-{"t":"query","id":"<uuid>","name":"Телефон","platform":"android","port":15353}
-{"t":"bye","id":"<uuid>","name":"Телефон","platform":"android","port":15353}
+{"t":"announce","id":"<uuid>","name":"Ноутбук","platform":"linux","port":15353,"free":15367475200}
+{"t":"query","id":"<uuid>","name":"Телефон","platform":"android","port":15353,"free":15367475200}
+{"t":"bye","id":"<uuid>","name":"Телефон","platform":"android","port":15353,"free":15367475200}
 ```
+
+- `free` — свободные байты на томе папки приёма. Поле необязательное:
+  его нет, пока место не измерено, а негодное значение просто отбрасывается и не
+  мешает принять пакет. Отправитель показывает его на кнопке Send под
+  выбранным устройством.
 
 - При старте, при смене сетевого интерфейса и далее каждые 5 секунд
   устройство рассылает `announce`. Пока discovery запущен, тот же цикл сверяет
@@ -591,8 +596,10 @@ id = uuid_v5(EASYSEND_NAMESPACE, ANDROID_ID)
 **`GET /api/v1/info`**
 
 ```json
-{"id":"<uuid>","name":"Ноутбук","platform":"linux","version":"1.0.0"}
+{"id":"<uuid>","name":"Ноутбук","platform":"linux","version":"1.0.0","free":15367475200}
 ```
+
+`free` — то же необязательное поле, что и в UDP-пакете (п. 5.2).
 
 **`POST /api/v1/prepare`** — запрос на передачу.
 
@@ -1048,6 +1055,7 @@ class Device {
   bool manual;          // добавлено вручную, не исчезает офлайн
   DateTime? lastSeen;
   DateTime? departedAt; // когда попрощалось, а не просто замолчало; не сохраняется
+  int? freeBytes;       // место у его папки приёма, как сказано в последний раз; не сохраняется
 }
 
 class FileItem {

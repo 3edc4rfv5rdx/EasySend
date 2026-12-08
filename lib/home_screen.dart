@@ -1270,10 +1270,12 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  Widget _freeBadge(int free) => Container(
+  // One badge for both places free space is shown: this device's in the app
+  // bar and the chosen target's on the Send button, each in its own lettering.
+  Widget _freeBadge(int free, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
     decoration: BoxDecoration(
-      border: Border.all(color: clUpBarText),
+      border: Border.all(color: color),
       borderRadius: BorderRadius.circular(4),
     ),
     child: Column(
@@ -1283,7 +1285,7 @@ class _HomeScreenState extends State<HomeScreen>
           '${lw('Avail')}.',
           maxLines: 1,
           softWrap: false,
-          style: TextStyle(fontSize: fsSmall, color: clUpBarText),
+          style: TextStyle(fontSize: fsSmall, color: color),
         ),
         Text(
           formatBytes(free),
@@ -1292,7 +1294,7 @@ class _HomeScreenState extends State<HomeScreen>
           style: TextStyle(
             fontSize: fsSmall,
             fontWeight: fwBold,
-            color: clUpBarText,
+            color: color,
           ),
         ),
       ],
@@ -1330,7 +1332,9 @@ class _HomeScreenState extends State<HomeScreen>
                 child: ValueListenableBuilder<int?>(
                   valueListenable: recvFreeBytes,
                   builder: (context, free, _) =>
-                      free == null ? const SizedBox.shrink() : _freeBadge(free),
+                      free == null
+                      ? const SizedBox.shrink()
+                      : _freeBadge(free, clUpBarText),
                 ),
               ),
             ),
@@ -2206,6 +2210,12 @@ class _HomeScreenState extends State<HomeScreen>
       SendButtonMode.deleting => lw('Deleting'),
       SendButtonMode.send => _move ? lw('Move') : lw('Send'),
     };
+    // Where the files are going, said before they go: the space the chosen
+    // device last reported at its receive folder.
+    final int? targetFree = mode == SendButtonMode.send
+        ? _target?.freeBytes
+        : null;
+    final Color lettering = greyed ? clText : onColor(face);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
@@ -2242,20 +2252,31 @@ class _HomeScreenState extends State<HomeScreen>
                   // the main action of the app and keeps one height everywhere.
                   minimumSize: const Size.fromHeight(56),
                   visualDensity: VisualDensity.standard,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  // Room for the two-line free-space badge without growing
+                  // past 56.
+                  padding: const EdgeInsets.symmetric(vertical: 6),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(btnRadius),
                   ),
                 ),
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: fsLarge,
-                    // Whatever the button is painted with decides the
-                    // lettering: an accent light enough for dark text is a
-                    // valid palette.
-                    color: greyed ? clText : onColor(face),
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: fsLarge,
+                        // Whatever the button is painted with decides the
+                        // lettering: an accent light enough for dark text is
+                        // a valid palette.
+                        color: lettering,
+                      ),
+                    ),
+                    if (targetFree != null) ...[
+                      const SizedBox(width: 12),
+                      _freeBadge(targetFree, lettering),
+                    ],
+                  ],
                 ),
               ),
             ),
