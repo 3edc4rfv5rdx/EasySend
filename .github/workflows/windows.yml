@@ -14,6 +14,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # The version the local builds use; move both together.
+          flutter-version: 3.47.0
           cache: true
 
       - name: Build

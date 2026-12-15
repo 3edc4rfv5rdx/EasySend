@@ -3,6 +3,8 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: The Windows workflow builds with Flutter 3.47.0, the same version as the local builds
+- E: The Windows build no longer stops on the deprecated coroutine headers two plugins use
 - I: A GitHub Actions workflow builds the Windows release as a portable zip, and the Windows icon is redrawn from the current master
 - I: 24-ToLocalUpdates.sh links the shared local publish script, and 00-MakeAll.sh prints the finish time
 - N: The Send button shows the free space the chosen device reports
