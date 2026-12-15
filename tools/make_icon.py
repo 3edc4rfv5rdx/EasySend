@@ -133,6 +133,11 @@ def main():
     # window icon the Linux runner loads from the bundle: one mark everywhere.
     for name in ("icon.png", "icon_small.png", "icon2.png"):
         square.save(os.path.join(ASSETS, name))
+    # The Windows runner's icon: the same square in the sizes Explorer asks for.
+    square.save(
+        os.path.join(ASSETS, "..", "windows", "runner", "resources", "app_icon.ico"),
+        sizes=[(s, s) for s in (16, 32, 48, 64, 128, 256)],
+    )
     # The adaptive foreground: the drawing on nothing, already inset to the safe
     # circle, which is why pubspec.yaml adds no inset of its own.
     drawing((0, 0, 0, 0), SAFE, center=True).save(os.path.join(ASSETS, "icon_fg.png"))

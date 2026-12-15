@@ -141,12 +141,13 @@ it on public or guest Wi-Fi.
 
 ## Build
 
-Flutter, one codebase for Android and Linux. Two shared modules are compiled into the
+Flutter, one codebase for Android, Linux and Windows. Two shared modules are compiled into the
 Android build from source rather than pulled in as packages — `../shared/updater` (the update check and
 its dialogs) and `../shared/about` (the About screen, drawn in code so the resource shrinker cannot drop
 its strings); the `sourceSets` block in `android/app/build.gradle.kts` wires them, and one copy of
-each serves every project here. A Windows build may happen one day, but
-nothing is promised — it is not built, not tested and not shipped.
+each serves every project here. The Windows build is a portable zip made by the
+`Windows build` workflow in GitHub Actions (Actions tab, Run workflow), since Flutter
+cannot build for Windows from Linux.
 
 The numbered scripts do the work:
 

@@ -3,6 +3,7 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+- I: A GitHub Actions workflow builds the Windows release as a portable zip, and the Windows icon is redrawn from the current master
 - I: 24-ToLocalUpdates.sh links the shared local publish script, and 00-MakeAll.sh prints the finish time
 - N: The Send button shows the free space the chosen device reports
 - N: The app bar shows the free space where files are received
