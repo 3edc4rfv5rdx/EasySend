@@ -9,6 +9,7 @@ import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'android_helpers.dart';
+import 'desktop_helpers.dart';
 import 'globals.dart';
 import 'log_screen.dart';
 import 'net_discovery.dart';
@@ -405,6 +406,8 @@ class _HomeScreenState extends State<HomeScreen>
   // well as when a transfer ends.
   Timer? _freeSpaceTimer;
   bool _transfersWereRunning = false;
+  // Running transfers already seen, so only a new one raises the window.
+  Set<Object> _seenRunning = {};
 
   // One listenable for everything the screen mirrors.
   late final Listenable _netTicks = Listenable.merge([
@@ -438,6 +441,7 @@ class _HomeScreenState extends State<HomeScreen>
     devicesTick.addListener(_dropOfflineTarget);
     transfersTick.addListener(_pruneSentFiles);
     transfersTick.addListener(_refreshFreeSpaceWhenIdle);
+    transfersTick.addListener(_showWindowForNewTransfer);
     unawaited(refreshRecvFreeBytes());
     _freeSpaceTimer = Timer.periodic(
       const Duration(seconds: freeSpaceRefreshSec),
@@ -449,6 +453,7 @@ class _HomeScreenState extends State<HomeScreen>
     androidService.onNotificationExit = () =>
         _exitApp(mayKeepReceiving: false);
     receiveServer.onListenerLost = _rebuildLostListener;
+    desktopTray.onExit = () => _exitApp(mayKeepReceiving: false);
     androidService.attach();
     // Said outright rather than read off the lifecycle: this screen is built for
     // a launch that puts it in front, and the binding may not have been told the
@@ -491,6 +496,16 @@ class _HomeScreenState extends State<HomeScreen>
     final bool running = xvTransfers.any((t) => t.isRunning);
     if (_transfersWereRunning && !running) unawaited(refreshRecvFreeBytes());
     _transfersWereRunning = running;
+  }
+
+  // A transfer that starts while the window is in the tray puts it on screen.
+  void _showWindowForNewTransfer() {
+    final Set<Object> running = {
+      ...xvTransfers.where((t) => t.isRunning),
+    };
+    final bool started = running.difference(_seenRunning).isNotEmpty;
+    _seenRunning = running;
+    if (started) unawaited(desktopTray.showWindow());
   }
 
   // A device that went away must not stay highlighted as the chosen target,
@@ -572,6 +587,7 @@ class _HomeScreenState extends State<HomeScreen>
     devicesTick.removeListener(_dropOfflineTarget);
     transfersTick.removeListener(_pruneSentFiles);
     transfersTick.removeListener(_refreshFreeSpaceWhenIdle);
+    transfersTick.removeListener(_showWindowForNewTransfer);
     androidServiceStateTick.removeListener(_handleAndroidServiceState);
     _shareSub?.cancel();
     _selectedScroll.dispose();
@@ -583,6 +599,7 @@ class _HomeScreenState extends State<HomeScreen>
     // still running keeps its own half of the lock.
     unawaited(screenWake.forOpenApp(false));
     receiveServer.onListenerLost = null;
+    desktopTray.onExit = null;
     androidService.detach();
     receiveServer.stop();
     discovery.stop();
@@ -1029,25 +1046,28 @@ class _HomeScreenState extends State<HomeScreen>
   // peers keep seeing this device for another twenty seconds.
   //
   // Unless background receiving is on and working: then ✕ only closes the
-  // screen and everything below is left running. The notification's Exit button
-  // passes false and always ends the app — it is what that ongoing notification
-  // is there to offer.
+  // screen (hides the window on desktop) and everything below is left running.
+  // Exit on the notification or in the tray menu passes false and always ends
+  // the app.
   Future<void> _exitApp({bool mayKeepReceiving = true}) async {
     final bool android = Platform.isAndroid;
     final bool receiveInBackground = xdef['Receive in background'] == 'true';
     final bool askBeforeExit = xdef['Ask before exit'] == 'true';
-    final bool backgroundReady = androidService.backgroundReady;
+    final bool backgroundReady = android
+        ? androidService.backgroundReady
+        : desktopTray.active;
     final bool running = xvTransfers.any((t) => t.isRunning);
 
     bool confirmed = true;
     if (exitAsksFirst(
-      android: android,
       mayKeepReceiving: mayKeepReceiving,
       receiveInBackground: receiveInBackground,
       backgroundReady: backgroundReady,
       transferRunning: running,
       askBeforeExit: askBeforeExit,
     )) {
+      // Asked from the tray, the question needs a window to stand in.
+      await desktopTray.showWindow();
       confirmed = await okConfirm(
         title: lw('Exit'),
         // Said outright, because leaving now ends the transfer: "Exit?" over a
@@ -1059,7 +1079,6 @@ class _HomeScreenState extends State<HomeScreen>
     }
 
     switch (exitPlan(
-      android: android,
       mayKeepReceiving: mayKeepReceiving,
       receiveInBackground: receiveInBackground,
       backgroundReady: backgroundReady,
@@ -1072,6 +1091,11 @@ class _HomeScreenState extends State<HomeScreen>
         return;
 
       case ExitPlan.keepReceiving:
+        if (!android) {
+          if (_windowSaveTimer?.isActive ?? false) await _saveWindowBounds();
+          await windowManager.hide();
+          return;
+        }
         // Nothing is asked and nothing is stopped: a running transfer carries on
         // in the background, which is the whole point of the switch.
         //
@@ -1128,6 +1152,8 @@ class _HomeScreenState extends State<HomeScreen>
       // outcome than an exit button that does nothing.
       if (!await finishActivityAndTask()) await SystemNavigator.pop();
     } else {
+      // Windows keeps a dead icon in the tray until the pointer crosses it.
+      await desktopTray.remove();
       // Not windowManager.close(): the engine tears the GTK window down first
       // and then trips over its own compositor cleanup with no GL context left,
       // which ends in an abort. Everything of ours is already stopped above.

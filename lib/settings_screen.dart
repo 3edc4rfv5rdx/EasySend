@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'android_helpers.dart';
+import 'desktop_helpers.dart';
 import 'globals.dart';
 import 'net_server.dart';
 
@@ -19,12 +20,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // The updater's own flag, not one of ours in xdef: it is fetched once when
   // the screen opens and written straight back through the same channel.
   bool _updateCheck = true;
+  // The system's own login entry, read when the screen opens.
+  bool _autostart = false;
 
   @override
   void initState() {
     super.initState();
     _loadAddresses();
     _loadUpdateCheck();
+    _loadAutostart();
+  }
+
+  Future<void> _loadAutostart() async {
+    if (Platform.isAndroid) return;
+    final bool on = await autostartEnabled();
+    if (mounted) setState(() => _autostart = on);
+  }
+
+  Future<void> _setDesktopBackground(bool on) async {
+    await _apply(() => xdef['Receive in background'] = '$on');
+    await desktopTray.sync();
+    if (on && !desktopTray.active) {
+      okInfoBarRed(lw('The tray icon could not be created'));
+    }
   }
 
   Future<void> _loadUpdateCheck() async {
@@ -268,29 +286,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
           value: lw('Unencrypted local transfer'),
           onTap: () => showNetworkSafetyWarning(context: context),
         ),
-        if (Platform.isAndroid)
+        SwitchListTile(
+          dense: true,
+          visualDensity: const VisualDensity(vertical: -2),
+          secondary: Icon(Icons.notifications_active_outlined, color: clText),
+          activeThumbColor: clAccent,
+          value: xdef['Receive in background'] == 'true',
+          title: Text(lw('Receive in background'), style: tsNormal),
+          subtitle: Text(
+            Platform.isAndroid
+                ? lw('Receives with the screen off')
+                : lw('Closing the window hides it to the tray'),
+            style: tsSmall,
+          ),
+          onChanged: (v) async {
+            if (!Platform.isAndroid) return _setDesktopBackground(v);
+            if (v && !await ensureNotificationPermission()) {
+              okInfoBarRed(lw('Background receiving needs notifications'));
+              return;
+            }
+            await _apply(() => xdef['Receive in background'] = '$v');
+            await androidService.sync();
+            // Doze cuts connections on a long idle unless the app is
+            // exempt, so it is asked for here rather than described: the
+            // system dialog is one tap, and an app that is already exempt
+            // is not asked at all. Only a refusal leaves anything to say.
+            if (v && !await ensureBatteryExemption()) {
+              okInfoBarBlue(lw('Also exclude it from battery optimisation'));
+            }
+          },
+        ),
+        if (!Platform.isAndroid)
           SwitchListTile(
             dense: true,
             visualDensity: const VisualDensity(vertical: -2),
-            secondary: Icon(Icons.notifications_active_outlined, color: clText),
+            secondary: Icon(Icons.login, color: clText),
             activeThumbColor: clAccent,
-            value: xdef['Receive in background'] == 'true',
-            title: Text(lw('Receive in background'), style: tsNormal),
-            subtitle: Text(lw('Receives with the screen off'), style: tsSmall),
+            value: _autostart,
+            title: Text(lw('Start at login'), style: tsNormal),
+            subtitle: Text(
+              lw('Hidden in the tray when receiving in background'),
+              style: tsSmall,
+            ),
             onChanged: (v) async {
-              if (v && !await ensureNotificationPermission()) {
-                okInfoBarRed(lw('Background receiving needs notifications'));
-                return;
+              if (!await setAutostart(v)) {
+                okInfoBarRed(lw('Could not change the login entry'));
               }
-              await _apply(() => xdef['Receive in background'] = '$v');
-              await androidService.sync();
-              // Doze cuts connections on a long idle unless the app is
-              // exempt, so it is asked for here rather than described: the
-              // system dialog is one tap, and an app that is already exempt
-              // is not asked at all. Only a refusal leaves anything to say.
-              if (v && !await ensureBatteryExemption()) {
-                okInfoBarBlue(lw('Also exclude it from battery optimisation'));
-              }
+              await _loadAutostart();
             },
           ),
         SwitchListTile(
@@ -336,6 +378,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               xdef['Program language'] = v;
               await saveSettings();
               await initTranslations();
+              await desktopTray.sync();
               rebuildApp();
               if (mounted) setState(() {});
             },

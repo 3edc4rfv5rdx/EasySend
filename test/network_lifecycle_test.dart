@@ -303,7 +303,6 @@ void main() {
     test('it only closes the screen when the receiver can go on', () {
       expect(
         exitKeepsReceiving(
-          android: true,
           mayKeepReceiving: true,
           receiveInBackground: true,
           backgroundReady: true,
@@ -316,7 +315,6 @@ void main() {
       // The notification's own Exit button, which must never keep the app.
       expect(
         exitKeepsReceiving(
-          android: true,
           mayKeepReceiving: false,
           receiveInBackground: true,
           backgroundReady: true,
@@ -326,31 +324,19 @@ void main() {
       // The switch is off, so there is nothing to keep running.
       expect(
         exitKeepsReceiving(
-          android: true,
           mayKeepReceiving: true,
           receiveInBackground: false,
           backgroundReady: true,
         ),
         isFalse,
       );
-      // The service timed out: keeping the screen shut would leave a promise
-      // of receiving with nothing behind it.
+      // The service timed out, or there is no tray icon: keeping the screen
+      // shut would leave a promise of receiving with nothing to reach it by.
       expect(
         exitKeepsReceiving(
-          android: true,
           mayKeepReceiving: true,
           receiveInBackground: true,
           backgroundReady: false,
-        ),
-        isFalse,
-      );
-      // Desktop has no foreground service and no such mode at all.
-      expect(
-        exitKeepsReceiving(
-          android: false,
-          mayKeepReceiving: true,
-          receiveInBackground: true,
-          backgroundReady: true,
         ),
         isFalse,
       );
@@ -440,7 +426,6 @@ void main() {
       for (final row in cases) {
         expect(
           exitPlan(
-            android: true,
             mayKeepReceiving: row.keeps,
             receiveInBackground: row.keeps,
             backgroundReady: row.keeps,
@@ -454,7 +439,6 @@ void main() {
         // And the question is asked exactly when an answer can change the plan.
         expect(
           exitAsksFirst(
-            android: true,
             mayKeepReceiving: row.keeps,
             receiveInBackground: row.keeps,
             backgroundReady: row.keeps,

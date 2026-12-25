@@ -34,9 +34,10 @@ for tool in clang cmake ninja pkg-config; do
     command -v "$tool" >/dev/null 2>&1 || MISSING="$MISSING $tool"
 done
 pkg-config --exists gtk+-3.0 2>/dev/null || MISSING="$MISSING libgtk-3-dev"
+pkg-config --exists ayatana-appindicator3-0.1 2>/dev/null || MISSING="$MISSING libayatana-appindicator3-dev"
 if [ -n "$MISSING" ]; then
     echo "Missing:$MISSING"
-    echo "sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev"
+    echo "sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev"
     exit 1
 fi
 

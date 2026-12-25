@@ -23,12 +23,12 @@ const String prgName = 'easysend';
 // The version ends in the build number rather than a date: one number, and the
 // day it was built is a fact of its own below. All three are written by
 // 10-MakeRelease.sh, which is why they are spelled out here and not computed.
-const String progVersion = '0.12.167';
+const String progVersion = '0.12.169';
 // The same number the version ends in, spelled out because a pubspec has to
 // carry it after the + as well and 10-MakeRelease.sh refuses to build when the
 // two files disagree. Nothing on screen shows it: the version already does.
-const int buildNumber = 167;
-const String buildDate = '2026-12-08';
+const int buildNumber = 169;
+const String buildDate = '2026-12-25';
 const String progAuthor = 'Eugen';
 
 const String langFile = 'assets/locales.json';
@@ -188,17 +188,17 @@ bool exitNeedsConfirmation({
 //
 // "Receive in background" promises that the device keeps receiving once the app
 // is out of the way, and an exit that silently revoked it made the switch mean
-// nothing. So ✕ closes the screen, the service and its notification stay, and
-// the Exit button on that notification is the way out of the app.
+// nothing. So ✕ closes the screen and receiving goes on: on Android the service
+// and its notification stay, on desktop the window hides to the tray. The Exit
+// button on that notification or in that tray menu is the way out of the app.
 //
-// Not while background readiness is lost: with the service timed out there is
-// nothing left to keep receiving with, and ✕ has to mean a full exit again.
+// Not while background readiness is lost — the service timed out, or there is no
+// tray icon: then ✕ has to mean a full exit again.
 bool exitKeepsReceiving({
-  required bool android,
   required bool mayKeepReceiving,
   required bool receiveInBackground,
   required bool backgroundReady,
-}) => android && mayKeepReceiving && receiveInBackground && backgroundReady;
+}) => mayKeepReceiving && receiveInBackground && backgroundReady;
 
 // What pressing ✕ — or Exit on the notification — comes to in the end.
 enum ExitPlan {
@@ -215,7 +215,6 @@ enum ExitPlan {
 // the caller works that out from exitNeedsConfirmation() below and asks only
 // then, because an exit that keeps receiving never asks at all.
 ExitPlan exitPlan({
-  required bool android,
   required bool mayKeepReceiving,
   required bool receiveInBackground,
   required bool backgroundReady,
@@ -224,7 +223,6 @@ ExitPlan exitPlan({
   required bool confirmed,
 }) {
   if (exitKeepsReceiving(
-    android: android,
     mayKeepReceiving: mayKeepReceiving,
     receiveInBackground: receiveInBackground,
     backgroundReady: backgroundReady,
@@ -245,7 +243,6 @@ ExitPlan exitPlan({
 // it would otherwise follow. Only the full exit asks: closing the screen over a
 // working receiver takes nothing away, so there is nothing to confirm.
 bool exitAsksFirst({
-  required bool android,
   required bool mayKeepReceiving,
   required bool receiveInBackground,
   required bool backgroundReady,
@@ -253,7 +250,6 @@ bool exitAsksFirst({
   required bool askBeforeExit,
 }) =>
     !exitKeepsReceiving(
-      android: android,
       mayKeepReceiving: mayKeepReceiving,
       receiveInBackground: receiveInBackground,
       backgroundReady: backgroundReady,

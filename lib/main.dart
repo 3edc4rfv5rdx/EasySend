@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'android_helpers.dart';
+import 'desktop_helpers.dart';
 import 'globals.dart';
 import 'home_screen.dart';
 
@@ -13,7 +14,7 @@ import 'home_screen.dart';
 const Size _desktopSize = Size(420, 800);
 const Size _desktopMinSize = Size(380, 640);
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await initPaths();
@@ -33,6 +34,11 @@ Future<void> main() async {
   if (!Platform.isAndroid) {
     final bounds = parseWindowBounds(xdef['.Window bounds'] as String? ?? '');
     await windowManager.ensureInitialized();
+    await desktopTray.sync();
+    unawaited(refreshAutostart());
+    // Started at login: stay in the tray. Without a tray there would be no way
+    // back to a hidden window, so then it is shown after all.
+    final bool hidden = args.contains(startHiddenArg) && desktopTray.active;
     await windowManager.waitUntilReadyToShow(
       WindowOptions(
         size: bounds == null ? _desktopSize : Size(bounds.width, bounds.height),
@@ -44,6 +50,7 @@ Future<void> main() async {
         if (bounds != null) {
           await windowManager.setPosition(Offset(bounds.x, bounds.y));
         }
+        if (hidden) return;
         await windowManager.show();
         await windowManager.focus();
       },

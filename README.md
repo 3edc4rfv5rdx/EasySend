@@ -113,6 +113,10 @@ launch check off; the About screen's button stays. Both belong to the shared mod
 over the service channel, so the flag means the same thing here as in the sibling apps. On Linux
 there is no updater and no About screen: the channel answers false.
 
+On Linux and Windows *Receive in background* makes the close button hide the window to the tray,
+and *Start at login* starts the app there. Only one copy runs: a second launch opens the first.
+On GNOME the tray icon needs the AppIndicator extension, which Ubuntu ships enabled.
+
 ## Where files land
 
 A subfolder `EasySend` inside the system downloads folder — `Download/EasySend` on
@@ -172,7 +176,7 @@ arm64 APK under an `.apkx` name, for messengers that mangle `.apk`.
 rewrote. A release build never touches those files — the generated resources are committed
 on their own.
 
-The Linux build needs `clang cmake ninja-build pkg-config libgtk-3-dev` and a linker
+The Linux build needs `clang cmake ninja-build pkg-config libgtk-3-dev libayatana-appindicator3-dev` and a linker
 beside clang (`lld`); `13-MakeLinux.sh` checks for both and says what is missing.
 
 ### Versions

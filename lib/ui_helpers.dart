@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:qr/qr.dart';
 
 import 'android_helpers.dart';
+import 'desktop_helpers.dart';
 import 'globals.dart';
 import 'net_server.dart';
 
@@ -309,8 +310,12 @@ Future<(bool, bool, ConflictMode)> showAcceptDialog({
   bool askTrust = true,
   Future<void>? cancelled,
 }) async {
+  // A question in a window hidden in the tray would be answered by nobody.
+  if (desktopTray.active) await desktopTray.showWindow();
   final BuildContext? context = navigatorKey.currentContext;
-  if (context == null) return (false, false, ConflictMode.copies);
+  if (context == null || !context.mounted) {
+    return (false, false, ConflictMode.copies);
+  }
 
   bool trust = false;
   // What the app has always done, and what a question nobody answers comes
