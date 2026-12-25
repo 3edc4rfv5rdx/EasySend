@@ -3,6 +3,8 @@
 > N=new feature, E=error fix, F=fine-tune, R=refactor, I=infrastructure
 
 ## Unreleased
+
+## v0.12.169 (2026-12-25)
 - E: The OUT linking test builds the universal APK the script has required since it was added to the set
 - N: On Linux and Windows "Receive in background" hides the window to the tray, a starting transfer brings it back, and the app can start at login; a second launch opens the running copy
 - I: The Windows workflow builds with Flutter 3.47.0, the same version as the local builds
