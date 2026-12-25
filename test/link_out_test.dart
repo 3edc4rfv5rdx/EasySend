@@ -24,13 +24,15 @@ void main() {
   setUp(() async {
     root = await Directory.systemTemp.createTemp('easysend-link-out-');
     await File('19-LinkOut.sh').copy(p.join(root.path, '19-LinkOut.sh'));
-    // Last build, already in OUT: two APKs and the image.
+    // Last build, already in OUT: three APKs and the image.
     await write(out('EasySend-0.4.260816-111-arm64-v8a.apk'), 'old arm64');
     await write(out('EasySend-0.4.260816-111-armeabi-v7a.apk'), 'old v7a');
+    await write(out('EasySend-0.4.260816-111-universal.apk'), 'old fat');
     await write(out('EasySend-0.4.260816-111-x86_64.AppImage'), 'old image');
     // This build, in the build tree.
     await write(apk('EasySend-0.4.260817-112-arm64-v8a.apk'), 'new arm64');
     await write(apk('EasySend-0.4.260817-112-armeabi-v7a.apk'), 'new v7a');
+    await write(apk('EasySend-0.4.260817-112-universal.apk'), 'new fat');
   });
 
   tearDown(() => root.delete(recursive: true));
@@ -51,6 +53,7 @@ void main() {
     expect(listOut(), [
       'EasySend-0.4.260817-112-arm64-v8a.apk',
       'EasySend-0.4.260817-112-armeabi-v7a.apk',
+      'EasySend-0.4.260817-112-universal.apk',
       'EasySend-0.4.260817-112-x86_64.AppImage',
     ]);
     // Hard links, so the entry in OUT is the build itself.
